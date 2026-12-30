@@ -1,0 +1,50 @@
+name: Build Sileo 2.5.1 Rootless macOS15
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    name: Compile iphoneos-arm64 deb
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          brew install ldid dpkg xz zstd || true
+          # Homebrew 的 dpkg 位于 /opt/homebrew/bin 或 /usr/local/bin，确保 PATH 覆盖
+          echo "/usr/local/bin:/opt/homebrew/bin:/usr/local/sbin:/opt/homebrew/sbin" >> $GITHUB_PATH
+          which ldid || echo "WARN: ldid 缺失"
+          which dpkg-deb || echo "WARN: dpkg-deb 缺失"
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcode-select -p
+          sw_vers
+
+      - name: Verify DepictionKit inlined sources
+        run: |
+          test -f Deps/DepictionKit/DepictionKit/Depiction.swift || (echo "DepictionKit 缺失" && exit 1)
+          find Deps/DepictionKit -name '*.swift' | wc -l
+
+      - name: Build rootless deb
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/.sileo-tmp"
+          TMPDIR="$GITHUB_WORKSPACE/.sileo-tmp" make clean package \
+            SILEO_PLATFORM=iphoneos-arm64 NIGHTLY=0 DEBUG=0 ALL_BOOTSTRAPS=1 V=1
+          ls -lh packages/
+
+      - name: Upload deb
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sileo-2.5.1-rootless-zena
+          path: packages/*.deb
