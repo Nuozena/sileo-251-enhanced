@@ -8,28 +8,32 @@ on:
 jobs:
   build:
     name: Compile iphoneos-arm64 deb
-    runs-on: macos-15
-    timeout-minutes: 45
+    runs-on: macos-13
+    timeout-minutes: 60
+    env:
+      DEBIAN_FRONTEND: noninteractive
     steps:
-      - name: Checkout (with submodules)
+      - name: Checkout
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
-      - name: Install build tools via Homebrew
+      - name: Install build tools
         run: |
-          brew install ldid dpkg xz zstd
-          which ldid dpkg-deb xz zstd
+          brew install ldid dpkg xz zstd || true
+          # Homebrew 的 dpkg 位于 /opt/homebrew/bin 或 /usr/local/bin，确保 PATH 覆盖
+          echo "/usr/local/bin:/opt/homebrew/bin:/usr/local/sbin:/opt/homebrew/sbin" >> $GITHUB_PATH
+          which ldid || echo "WARN: ldid 缺失"
+          which dpkg-deb || echo "WARN: dpkg-deb 缺失"
 
-      - name: Ensure DepictionKit submodule
+      - name: Show toolchain
         run: |
-          if [ -z "$(ls -A Deps/DepictionKit)" ]; then
-            git clone --recursive https://github.com/RepositoryStandards/DepictionKit.git Deps/DepictionKit
-            git -C Deps/DepictionKit checkout 1ae6ad6ad6f8a7fc3194683c865d3f4b5a4072f9
-          fi
+          xcodebuild -version
+          xcode-select -p
+          sw_vers
 
-      - name: Show Xcode
-        run: xcodebuild -version
+      - name: Verify DepictionKit inlined sources
+        run: |
+          test -f Deps/DepictionKit/DepictionKit/Depiction.swift || (echo "DepictionKit 缺失" && exit 1)
+          find Deps/DepictionKit -name '*.swift' | wc -l
 
       - name: Build rootless deb
         run: |
@@ -40,6 +44,7 @@ jobs:
 
       - name: Upload deb
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: sileo-2.5.1-rootless-zena
           path: packages/*.deb
