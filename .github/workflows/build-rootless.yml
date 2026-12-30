@@ -2,8 +2,6 @@ name: Build Sileo 2.5.1 Rootless (Zena Bound)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main, master]
 
 jobs:
   build:
