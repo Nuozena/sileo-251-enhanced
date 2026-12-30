@@ -119,7 +119,7 @@ MAKEFLAGS += --no-print-directory
 export EXPANDED_CODE_SIGN_IDENTITY =
 export EXPANDED_CODE_SIGN_IDENTITY_NAME =
 
-STRIP = xcrun strip
+STRIP = xcrun -sdk iphoneos strip
 
 ifneq ($(MAC), 1)
 export PRODUCT_BUNDLE_IDENTIFIER = "org.coolstar.SileoStore"
@@ -177,7 +177,7 @@ endif
 
 giveMeRoot/bin/giveMeRoot: giveMeRoot/giveMeRoot.c
 	$(MAKE) -C giveMeRoot \
-		CC="xcrun -sdk $(PLATFORM) clang -arch $(ARCH) -mios-version-min=11.0"
+		CC="xcrun -sdk $(PLATFORM) clang -arch $(ARCH) -mios-version-min=12.0"
 		
 ifneq ($(MAC), 1)
 all:: giveMeRoot/bin/giveMeRoot
@@ -193,7 +193,7 @@ stage: all
 	@echo $(SILEO_APP_DIR)
 	@echo $(SILEO_STAGE_DIR)/$(PREFIX)/Applications/$(SILEO_APP)
 	@set -o pipefail; \
-		xcodebuild -jobs $(shell sysctl -n hw.ncpu) -project 'Sileo.xcodeproj' -scheme "$(SCHEME)" -configuration $(BUILD_CONFIG) -arch $(ARCH) -sdk $(PLATFORM) -derivedDataPath $(SILEOTMP) \
+		xcodebuild -jobs $(shell sysctl -n hw.ncpu) -project 'Sileo.xcodeproj' -scheme "$(SCHEME)" -configuration $(BUILD_CONFIG) ARCHS=$(ARCH) ONLY_ACTIVE_ARCH=NO -sdk $(PLATFORM) -derivedDataPath $(SILEOTMP) \
 		CODE_SIGNING_ALLOWED=NO PRODUCT_BUNDLE_IDENTIFIER=$(PRODUCT_BUNDLE_IDENTIFIER) DISPLAY_NAME=$(DISPLAY_NAME) \
 		DSTROOT=$(SILEOTMP)/install $(XCPRETTY) ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES=NO
 	@rm -rf $(SILEO_STAGE_DIR)/

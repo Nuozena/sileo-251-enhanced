@@ -9,34 +9,72 @@ jobs:
   build:
     name: Compile iphoneos-arm64 deb
     runs-on: macos-13
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install build tools
+      - name: Select compatible Xcode (14.x preferred, supports iOS 12 deployment target)
         run: |
-          brew install ldid dpkg xz zstd || true
-          # Homebrew 的 dpkg 位于 /opt/homebrew/bin 或 /usr/local/bin，确保 PATH 覆盖
-          echo "/usr/local/bin:/opt/homebrew/bin:/usr/local/sbin:/opt/homebrew/sbin" >> $GITHUB_PATH
-          which ldid || echo "WARN: ldid 缺失"
-          which dpkg-deb || echo "WARN: dpkg-deb 缺失"
-
-      - name: Show toolchain
-        run: |
+          echo "== 可用 Xcode =="
+          ls -1 /Applications | grep -i '^Xcode' || true
+          SELECTED=""
+          for v in 14.3.1 14.3 14.2 15.4 15.3 15.2 15.1 15.0.1 14.1; do
+            if [ -d "/Applications/Xcode_${v}.app" ]; then
+              SELECTED="/Applications/Xcode_${v}.app"
+              break
+            fi
+          done
+          if [ -n "$SELECTED" ]; then
+            echo "选择 Xcode: $SELECTED"
+            sudo xcode-select --switch "$SELECTED"
+          else
+            echo "未找到指定版本，使用默认 Xcode"
+          fi
           xcodebuild -version
-          xcode-select -p
-          sw_vers
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Install build tools (ldid / dpkg)
+        run: |
+          set -e
+          # 优先用 Homebrew（macos-13 为 Intel，路径 /usr/local）
+          if brew install ldid dpkg xz zstd 2>&1 | tail -20; then
+            echo "brew install 完成"
+          else
+            echo "brew install 失败，尝试 Procursus bootstrap"
+          fi
+          export PATH="/usr/local/bin:/usr/local/sbin:$PATH"
+          echo "/usr/local/bin:/usr/local/sbin" >> $GITHUB_PATH
+          which ldid || true
+          which dpkg-deb || true
+          which xz || true
+
+      - name: Procursus fallback for ldid and dpkg
+        if: always()
+        run: |
+          echo "若上面未取得 ldid/dpkg-deb，则从 Procursus bootstrap 补齐"
+          if ! command -v ldid >/dev/null 2>&1; then
+            wget -q https://apt.procurs.us/bootstraps/big_sur/bootstrap-darwin-amd64.tar.zst -O bootstrap.tar.zst
+            sudo gtar --preserve-permissions -xkf ./bootstrap.tar.zst -C /
+            echo '/opt/procursus/sbin:/opt/procursus/bin' >> $GITHUB_PATH
+            sudo /opt/procursus/bin/apt update -y || true
+            sudo /opt/procursus/bin/apt install -y ldid dpkg xz-utils zstd || true
+          fi
+          export PATH="/opt/procursus/bin:/opt/procursus/sbin:/usr/local/bin:$PATH"
+          command -v ldid || echo "仍缺 ldid"
+          command -v dpkg-deb || echo "仍缺 dpkg-deb"
 
       - name: Verify DepictionKit inlined sources
         run: |
           test -f Deps/DepictionKit/DepictionKit/Depiction.swift || (echo "DepictionKit 缺失" && exit 1)
-          find Deps/DepictionKit -name '*.swift' | wc -l
+          echo "DepictionKit swift 文件数: $(find Deps/DepictionKit -name '*.swift' | wc -l)"
+          test -f Sileo/UI/NativePackageViewController/NativePackageViewController.swift
 
       - name: Build rootless deb
         run: |
+          export PATH="/opt/procursus/bin:/opt/procursus/sbin:/usr/local/bin:$PATH"
           mkdir -p "$GITHUB_WORKSPACE/.sileo-tmp"
           TMPDIR="$GITHUB_WORKSPACE/.sileo-tmp" make clean package \
             SILEO_PLATFORM=iphoneos-arm64 NIGHTLY=0 DEBUG=0 ALL_BOOTSTRAPS=1 V=1
