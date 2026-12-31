@@ -224,7 +224,7 @@ extension SettingsViewController { // UITableViewDataSource
             case 4: cell.textLabel?.text = String(localizationKey: "Cross_Architecture_Browsing")
             default: cell.textLabel?.text = String(localizationKey: "Contrast_Checker")
             }
-            cell.textLabel?.textColor = .label
+            cell.textLabel?.textColor = .sileoLabel
             cell.accessoryType = .disclosureIndicator
             return cell
         case 4: // About section

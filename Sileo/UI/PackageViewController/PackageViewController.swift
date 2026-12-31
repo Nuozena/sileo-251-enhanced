@@ -191,9 +191,9 @@ class PackageViewController: SileoViewController, PackageQueueButtonDataProvider
         translateButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
         translateButton.addTarget(self, action: #selector(PackageViewController.navBarTranslateTapped), for: .touchUpInside)
         translateButton.accessibilityIgnoresInvertColors = true
-        navBarTranslateButtonItem = UIBarButtonItem(customView: translateButton)
-        self.navBarTranslateButtonItem = navBarTranslateButtonItem
-        self.navigationItem.leftBarButtonItem = navBarTranslateButtonItem
+        let translateBarItem = UIBarButtonItem(customView: translateButton)
+        self.navBarTranslateButtonItem = translateBarItem
+        self.navigationItem.leftBarButtonItem = translateBarItem
 
         let packageNavBarIconViewController = UIView(frame: CGRect(origin: .zero, size: CGSize(width: 50, height: 32)))
 
