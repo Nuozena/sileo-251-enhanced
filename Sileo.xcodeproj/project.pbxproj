@@ -3472,7 +3472,7 @@
 				E19F959E269245CB002ABB8C /* XCRemoteSwiftPackageReference "LNPopupController" */,
 				E10C54572707DC92008BD0AA /* XCRemoteSwiftPackageReference "Evander" */,
 				E172ACE5279490DF0066933E /* XCRemoteSwiftPackageReference "Down" */,
-				E162DA0427BE78CF00DDD3E4 /* XCRemoteSwiftPackageReference "Alderis" */,
+				AA11E0012C0F000100000001 /* XCLocalSwiftPackageReference "Deps/Alderis" */,
 				E19E230729CCA9D5004A52FA /* XCRemoteSwiftPackageReference "ZippyJSON" */,
 				E1D90DBE2A30E77400F8CBAF /* XCRemoteSwiftPackageReference "Onboarding" */,
 			);
@@ -5776,6 +5776,12 @@
 		};
 /* End XCConfigurationList section */
 
+/* Begin XCLocalSwiftPackageReference section */
+		AA11E0012C0F000100000001 /* XCLocalSwiftPackageReference "Deps/Alderis" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Deps/Alderis;
+		};
+/* End XCLocalSwiftPackageReference section */
 /* Begin XCRemoteSwiftPackageReference section */
 		E10C54572707DC92008BD0AA /* XCRemoteSwiftPackageReference "Evander" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -5825,14 +5831,6 @@
 				kind = branch;
 			};
 		};
-		E128181826BBFAA500D2553B /* XCRemoteSwiftPackageReference "Alderis" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/elihwyma/Alderis";
-			requirement = {
-				branch = "spm-fixes";
-				kind = branch;
-			};
-		};
 		E13638C82614F53400698D55 /* XCRemoteSwiftPackageReference "Cosmos" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/evgenyneu/Cosmos.git";
@@ -5855,14 +5853,6 @@
 			requirement = {
 				kind = upToNextMajorVersion;
 				minimumVersion = 2.7.1;
-			};
-		};
-		E162DA0427BE78CF00DDD3E4 /* XCRemoteSwiftPackageReference "Alderis" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/elihwyma/Alderis.git";
-			requirement = {
-				branch = master;
-				kind = branch;
 			};
 		};
 		E172ACE5279490DF0066933E /* XCRemoteSwiftPackageReference "Down" */ = {
@@ -5950,7 +5940,7 @@
 		};
 		E128181726BBFAA500D2553B /* Alderis */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = E128181826BBFAA500D2553B /* XCRemoteSwiftPackageReference "Alderis" */;
+			package = AA11E0012C0F000100000001 /* XCLocalSwiftPackageReference "Deps/Alderis" */;
 			productName = Alderis;
 		};
 		E13638C92614F53400698D55 /* Cosmos */ = {
@@ -5970,12 +5960,12 @@
 		};
 		E162DA0527BE78CF00DDD3E4 /* Alderis */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = E162DA0427BE78CF00DDD3E4 /* XCRemoteSwiftPackageReference "Alderis" */;
+			package = AA11E0012C0F000100000001 /* XCLocalSwiftPackageReference "Deps/Alderis" */;
 			productName = Alderis;
 		};
 		E162DA0727BE78E100DDD3E4 /* Alderis */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = E162DA0427BE78CF00DDD3E4 /* XCRemoteSwiftPackageReference "Alderis" */;
+			package = AA11E0012C0F000100000001 /* XCLocalSwiftPackageReference "Deps/Alderis" */;
 			productName = Alderis;
 		};
 		E172ACE6279490DF0066933E /* Down */ = {
