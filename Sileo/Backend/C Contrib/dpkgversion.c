@@ -22,7 +22,10 @@ int order(char ch) {
 int validate(char *string, int *length) {
     for (int i = 0; i < *length; i++) {
         char character = string[i];
-        if (!(isdigit(character) || isalpha(character) || strrchr(".-+~:", character))) {
+        // 用 strchr 而非 strrchr：clang 会把常量字符串的 strrchr 优化成 memrchr，
+        // 而 memrchr 未被 iOS 的 libSystem 导出，链接会报 _memrchr undefined。
+        // ".-+~:" 无重复字符，两者等价。
+        if (!(isdigit(character) || isalpha(character) || strchr(".-+~:", character))) {
             return 1;
         }
     }
