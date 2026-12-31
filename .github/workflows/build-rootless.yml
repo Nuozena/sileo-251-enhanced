@@ -1,25 +1,31 @@
-name: Build Sileo 2.5.1 Rootless (Zena Bound)
+name: Build Sileo 2.5.1 Rootless
 
 on:
   workflow_dispatch:
 
 jobs:
   build:
-    name: Compile iphoneos-arm64 deb
-    runs-on: macos-13
-    timeout-minutes: 90
+    name: Build on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - macos-15-intel
+          - macos-15
     env:
       DEBIAN_FRONTEND: noninteractive
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Select compatible Xcode (14.x preferred, supports iOS 12 deployment target)
+      - name: Select Xcode (16.4 preferred, still supports iOS 12 deployment target)
         run: |
           echo "== 可用 Xcode =="
           ls -1 /Applications | grep -i '^Xcode' || true
           SELECTED=""
-          for v in 14.3.1 14.3 14.2 15.4 15.3 15.2 15.1 15.0.1 14.1; do
+          for v in 16.4 16.3 16.2 16.1 16 15.4 15.3.1 15.0.1; do
             if [ -d "/Applications/Xcode_${v}.app" ]; then
               SELECTED="/Applications/Xcode_${v}.app"
               break
@@ -33,54 +39,62 @@ jobs:
           fi
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
+          echo "DEVELOPER_DIR=$(xcode-select -p)" >> $GITHUB_ENV
 
-      - name: Install build tools (ldid / dpkg)
+      - name: Install build tools (ldid / dpkg / xz)
         run: |
           set -e
-          # 优先用 Homebrew（macos-13 为 Intel，路径 /usr/local）
-          if brew install ldid dpkg xz zstd 2>&1 | tail -20; then
-            echo "brew install 完成"
-          else
-            echo "brew install 失败，尝试 Procursus bootstrap"
-          fi
-          export PATH="/usr/local/bin:/usr/local/sbin:$PATH"
-          echo "/usr/local/bin:/usr/local/sbin" >> $GITHUB_PATH
+          BREW_PREFIX="$(brew --prefix)"
+          echo "brew prefix: $BREW_PREFIX"
+          echo "$BREW_PREFIX/bin" >> $GITHUB_PATH
+          echo "$BREW_PREFIX/sbin" >> $GITHUB_PATH
+          brew update --formula 2>/dev/null || true
+          for f in ldid dpkg xz zstd; do
+            if ! brew list --formula 2>/dev/null | grep -qx "$f"; then
+              echo "== brew install $f =="
+              brew install "$f" || echo "brew install $f 失败，稍后回退"
+            fi
+          done
           which ldid || true
           which dpkg-deb || true
           which xz || true
 
-      - name: Procursus fallback for ldid and dpkg
-        if: always()
+      - name: Verify sources
         run: |
-          echo "若上面未取得 ldid/dpkg-deb，则从 Procursus bootstrap 补齐"
-          if ! command -v ldid >/dev/null 2>&1; then
-            wget -q https://apt.procurs.us/bootstraps/big_sur/bootstrap-darwin-amd64.tar.zst -O bootstrap.tar.zst
-            sudo gtar --preserve-permissions -xkf ./bootstrap.tar.zst -C /
-            echo '/opt/procursus/sbin:/opt/procursus/bin' >> $GITHUB_PATH
-            sudo /opt/procursus/bin/apt update -y || true
-            sudo /opt/procursus/bin/apt install -y ldid dpkg xz-utils zstd || true
-          fi
-          export PATH="/opt/procursus/bin:/opt/procursus/sbin:/usr/local/bin:$PATH"
-          command -v ldid || echo "仍缺 ldid"
-          command -v dpkg-deb || echo "仍缺 dpkg-deb"
-
-      - name: Verify DepictionKit inlined sources
-        run: |
+          set -e
+          test -f Makefile || (echo "Makefile 缺失" && exit 1)
           test -f Deps/DepictionKit/DepictionKit/Depiction.swift || (echo "DepictionKit 缺失" && exit 1)
           echo "DepictionKit swift 文件数: $(find Deps/DepictionKit -name '*.swift' | wc -l)"
           test -f Sileo/UI/NativePackageViewController/NativePackageViewController.swift
+          test -f Sileo/Backend/Extensions/String+Utilities.swift
+          test -f layout/DEBIAN/postinst.in
+          echo "== 功能标记自检 =="
+          grep -q "TranslationManager" Sileo/Backend/Extensions/String+Utilities.swift && echo "  [ok] 翻译"
+          grep -q "IgnoredKeywordsManager" "Sileo/Backend/Package Manager/PackageListManager.swift" && echo "  [ok] 关键词屏蔽"
+          grep -q "ArchitectureBrowsingManager" "Sileo/Backend/Package Manager/PackageListManager.swift" && echo "  [ok] 架构浏览"
+          grep -q "InstallHistoryManager" "Sileo/Backend/Package Manager/PackageListManager.swift" && echo "  [ok] 安装历史"
+          echo "== 反编红线自检（应为 0）=="
+          echo "  korboybeats: $(grep -rl 'korboybeats' --include='*.swift' Sileo | wc -l)"
+          echo "  DeadRepo:    $(grep -rl 'DeadRepoDetection' --include='*.swift' Sileo | wc -l)"
 
       - name: Build rootless deb
         run: |
-          export PATH="/opt/procursus/bin:/opt/procursus/sbin:/usr/local/bin:$PATH"
+          set -o pipefail
           mkdir -p "$GITHUB_WORKSPACE/.sileo-tmp"
           TMPDIR="$GITHUB_WORKSPACE/.sileo-tmp" make clean package \
-            SILEO_PLATFORM=iphoneos-arm64 NIGHTLY=0 DEBUG=0 ALL_BOOTSTRAPS=1 V=1
+            SILEO_PLATFORM=iphoneos-arm64 NIGHTLY=0 DEBUG=0 ALL_BOOTSTRAPS=1 V=1 2>&1 | tee build.log
           ls -lh packages/
 
       - name: Upload deb
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sileo-2.5.1-rootless-zena
+          name: sileo-2.5.1-rootless-${{ matrix.os }}
           path: packages/*.deb
+
+      - name: Upload build log
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log-${{ matrix.os }}
+          path: build.log
