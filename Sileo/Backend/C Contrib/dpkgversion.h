@@ -15,6 +15,9 @@
 #include <stdlib.h>
 #include <limits.h>
 #include <ctype.h>
+// 新版 SDK / clang 不再间接引入这两个头文件，必须显式包含
+#include <sys/types.h>
+#include <stdint.h>
 
 struct DpkgVersion {
     char *version;

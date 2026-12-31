@@ -7,6 +7,9 @@
 //
 
 #include <CoreFoundation/CoreFoundation.h>
+// 新版 SDK / clang 不再间接引入 stdint.h / stdbool.h，必须显式包含
+#include <stdint.h>
+#include <stdbool.h>
 
 #ifndef ControlFileParserFast_h
 #define ControlFileParserFast_h

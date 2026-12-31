@@ -10,6 +10,8 @@
 #define Decompression_h
 
 #include <stdio.h>
+// 新版 SDK / clang 不再间接引入 stdint.h，必须显式包含
+#include <stdint.h>
 
 uint8_t decompressGzip(FILE *input, FILE *output);
 uint8_t decompressXz(FILE *input, FILE *output, uint8_t type);

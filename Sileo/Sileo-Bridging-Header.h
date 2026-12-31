@@ -3,6 +3,8 @@
 #import "ControlFileParserFast.h"
 
 #include <spawn.h>
+#include <stdint.h>
+#include <sys/types.h>
 #import "dpkgversion.h"
 #import "decompression.h"
 
