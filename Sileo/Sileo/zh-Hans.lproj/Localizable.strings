@@ -317,3 +317,10 @@
 "Translation_Requires_API_Key" = "需要 API 密钥";
 "Translation_Reset_Prompt" = "恢复默认";
 "Translation_Reset_Prompt_Confirm" = "确定要将提示词恢复为默认值吗？";
+
+// 增强功能入口
+"Enhanced_Features_Heading" = "增强功能";
+"Install_History" = "安装历史";
+"Cross_Architecture_Browsing" = "跨架构浏览";
+"Contrast_Checker" = "对比度检查";
+"Translation_No_Description" = "该软件包没有可翻译的描述。";

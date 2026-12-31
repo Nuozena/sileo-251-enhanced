@@ -318,3 +318,10 @@
 "Translation_Requires_API_Key" = "Requires API Key";
 "Translation_Reset_Prompt" = "Reset to Default";
 "Translation_Reset_Prompt_Confirm" = "Are you sure you want to reset the prompt to default?";
+
+// 增强功能入口
+"Enhanced_Features_Heading" = "Enhanced Features";
+"Install_History" = "Install History";
+"Cross_Architecture_Browsing" = "Cross-Architecture Browsing";
+"Contrast_Checker" = "Contrast Checker";
+"Translation_No_Description" = "This package has no description to translate.";

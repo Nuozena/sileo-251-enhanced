@@ -83,7 +83,7 @@ class SettingsViewController: BaseSettingsViewController, ThemeSelected {
 
 extension SettingsViewController { // UITableViewDataSource
     override func numberOfSections(in tableView: UITableView) -> Int {
-        4
+        5
     }
     
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
@@ -91,10 +91,12 @@ extension SettingsViewController { // UITableViewDataSource
         case 0: // Payment Providers section
             return authenticatedProviders.count + unauthenticatedProviders.count + (hasLoadedOnce ? 0 : 1)
         case 1: // Themes
-            return 6
+            return 5
         case 2:
-            return 17
-        case 3: // About section
+            return 11
+        case 3: // 增强功能（独立分组，便于发现）
+            return 6
+        case 4: // About section
             return 5
         default:
             return 0
@@ -160,29 +162,10 @@ extension SettingsViewController { // UITableViewDataSource
                 cell.textLabel?.text = String(localizationKey: "Manage_Themes")
                 cell.accessoryType = .disclosureIndicator
                 return cell
-            case 5:
-                let cell = self.reusableCell(withStyle: .default, reuseIdentifier: "ContrastCheckerCell")
-                cell.textLabel?.text = "Contrast Checker"
-                cell.accessoryType = .disclosureIndicator
-                return cell
             default:
                 fatalError("You done goofed")
             }
         case 2:
-            // 2.5.7 多功能优化入口
-            if indexPath.row >= 11 {
-                let cell = self.reusableCell(withStyle: .default, reuseIdentifier: "EnhancedFeatureCell")
-                switch indexPath.row {
-                case 11: cell.textLabel?.text = String(localizationKey: "Translate_Descriptions")
-                case 12: cell.textLabel?.text = String(localizationKey: "Ignored_Keywords")
-                case 13: cell.textLabel?.text = "Install History"
-                case 14: cell.textLabel?.text = String(localizationKey: "New_Tab")
-                case 15: cell.textLabel?.text = "Cross-Architecture Browsing"
-                default: cell.textLabel?.text = "Contrast Checker"
-                }
-                cell.accessoryType = .disclosureIndicator
-                return cell
-            }
             let cell = SettingsSwitchTableViewCell()
             switch indexPath.row {
             case 0:
@@ -231,7 +214,20 @@ extension SettingsViewController { // UITableViewDataSource
                 fatalError("You done goofed")
             }
             return cell
-        case 3: // About section
+        case 3: // 增强功能（独立分组）
+            let cell = self.reusableCell(withStyle: .default, reuseIdentifier: "EnhancedFeatureCell")
+            switch indexPath.row {
+            case 0: cell.textLabel?.text = String(localizationKey: "Translate_Descriptions")
+            case 1: cell.textLabel?.text = String(localizationKey: "Ignored_Keywords")
+            case 2: cell.textLabel?.text = String(localizationKey: "Install_History")
+            case 3: cell.textLabel?.text = String(localizationKey: "New_Tab")
+            case 4: cell.textLabel?.text = String(localizationKey: "Cross_Architecture_Browsing")
+            default: cell.textLabel?.text = String(localizationKey: "Contrast_Checker")
+            }
+            cell.textLabel?.textColor = .label
+            cell.accessoryType = .disclosureIndicator
+            return cell
+        case 4: // About section
             switch indexPath.row {
             case 0:
                 let cell = self.reusableCell(withStyle: .value1, reuseIdentifier: "CacheSizeIdenitifer")
@@ -308,25 +304,26 @@ extension SettingsViewController { // UITableViewDataSource
                 let menuSettingsVC = ThemesSectionViewController(style: .grouped)
                 menuSettingsVC.settingsSender = self
                 self.navigationController?.pushViewController(menuSettingsVC, animated: true)
-            case 5:
-                self.navigationController?.pushViewController(ContrastCheckerViewController(), animated: true)
             default: break
             }
         case 2:
+            break
+        case 3: // 增强功能
             switch indexPath.row {
-            case 11:
+            case 0:
                 self.navigationController?.pushViewController(TranslationSettingsViewController(style: .grouped), animated: true)
-            case 12:
+            case 1:
                 self.navigationController?.pushViewController(IgnoredKeywordsViewController(style: .grouped), animated: true)
-            case 13:
+            case 2:
                 self.navigationController?.pushViewController(InstallHistoryViewController(style: .plain), animated: true)
-            case 14:
+            case 3:
                 self.navigationController?.pushViewController(NewTabHistoryViewController(style: .grouped), animated: true)
-            case 15:
+            case 4:
                 self.navigationController?.pushViewController(ArchitectureSettingsViewController(style: .grouped), animated: true)
-            default: break
+            default:
+                self.navigationController?.pushViewController(ContrastCheckerViewController(), animated: true)
             }
-        case 3: // About section
+        case 4: // About section
             switch indexPath.row {
             case 0:
                 self.cacheClear()
@@ -358,7 +355,9 @@ extension SettingsViewController { // UITableViewDataSource
             return String(localizationKey: "Theme_Settings")
         case 2: // Translation Credit Section OR Settings section
             return String(localizationKey: "Settings")
-        case 3: // About section
+        case 3: // 增强功能
+            return String(localizationKey: "Enhanced_Features_Heading")
+        case 4: // About section
             return String(localizationKey: "About")
         default:
             return nil

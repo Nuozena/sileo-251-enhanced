@@ -37,6 +37,7 @@ class PackageViewController: SileoViewController, PackageQueueButtonDataProvider
 
     private var navBarShareButtonItem: UIBarButtonItem?
     private var navBarDownloadButtonItem: UIBarButtonItem?
+    private var navBarTranslateButtonItem: UIBarButtonItem?
 
     private var depictionView: DepictionBaseView?
     private var depictionFooterView: DepictionBaseView?
@@ -184,6 +185,16 @@ class PackageViewController: SileoViewController, PackageQueueButtonDataProvider
 
         self.navigationItem.rightBarButtonItems = [navBarShareButtonItem]
 
+        // 增强功能：翻译按钮直接放在导航栏左侧，无需再钻进分享弹窗
+        let translateButton = UIButton(type: .system)
+        translateButton.setTitle(String(localizationKey: "Translate"), for: .normal)
+        translateButton.titleLabel?.font = .systemFont(ofSize: 15, weight: .semibold)
+        translateButton.addTarget(self, action: #selector(PackageViewController.navBarTranslateTapped), for: .touchUpInside)
+        translateButton.accessibilityIgnoresInvertColors = true
+        navBarTranslateButtonItem = UIBarButtonItem(customView: translateButton)
+        self.navBarTranslateButtonItem = navBarTranslateButtonItem
+        self.navigationItem.leftBarButtonItem = navBarTranslateButtonItem
+
         let packageNavBarIconViewController = UIView(frame: CGRect(origin: .zero, size: CGSize(width: 50, height: 32)))
 
         let packageNavBarIconView = PackageIconView(frame: CGRect(origin: .zero, size: CGSize(width: 32, height: 32)))
@@ -195,10 +206,17 @@ class PackageViewController: SileoViewController, PackageQueueButtonDataProvider
         self.navigationItem.titleView = packageNavBarIconViewController
 
         if self.isPresentedModally {
-            self.navigationItem.leftBarButtonItem = UIBarButtonItem(title: String(localizationKey: "Done"),
-                                                                    style: .done,
-                                                                    target: self,
-                                                                    action: #selector(PackageViewController.dismissImmediately))
+            // 用 leftBarButtonItems 而非 leftBarButtonItem，否则会覆盖翻译按钮
+            let doneButton = UIBarButtonItem(title: String(localizationKey: "Done"),
+                                             style: .done,
+                                             target: self,
+                                             action: #selector(PackageViewController.dismissImmediately))
+            var items: [UIBarButtonItem] = []
+            if let translateItem = self.navBarTranslateButtonItem {
+                items.append(translateItem)
+            }
+            items.append(doneButton)
+            self.navigationItem.leftBarButtonItems = items
         }
 
         self.reloadData()
@@ -211,6 +229,15 @@ class PackageViewController: SileoViewController, PackageQueueButtonDataProvider
     }
     
     @objc func reloadData() {
+        // 同步导航栏翻译按钮状态：无描述时隐藏，已翻译时显示"恢复原文"
+        if let translateItem = self.navBarTranslateButtonItem,
+           let customView = translateItem.customView as? UIButton {
+            let hasDescription = self.package?.packageDescription?.isEmpty == false
+            customView.isHidden = !hasDescription
+            customView.setTitle(self.translatedDescription == nil ?
+                String(localizationKey: "Translate") :
+                String(localizationKey: "Show_Original"), for: .normal)
+        }
         guard Thread.current.isMainThread else {
             DispatchQueue.main.async {
                 self.reloadData()
@@ -381,6 +408,26 @@ class PackageViewController: SileoViewController, PackageQueueButtonDataProvider
         }
     }
 
+    /// 导航栏翻译按钮：翻译/恢复原文 一次点击切换
+    @objc func navBarTranslateTapped() {
+        guard let package = self.package else { return }
+        if let translated = self.translatedDescription {
+            // 已翻译 → 恢复原文
+            self.translatedDescription = nil
+            self.reloadData()
+            return
+        }
+        guard let description = package.packageDescription, !description.isEmpty else {
+            let alert = UIAlertController(title: String(localizationKey: "Translation_Error"),
+                                          message: String(localizationKey: "Translation_No_Description"),
+                                          preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: String(localizationKey: "OK"), style: .cancel, handler: nil))
+            self.present(alert, animated: true)
+            return
+        }
+        self.triggerTranslation(description, forPackageID: package.packageID)
+    }
+    
     private func triggerTranslation(_ text: String, forPackageID packageID: String) {
         TranslationManager.shared.translate(text) { [weak self] translated in
             guard let self = self,
