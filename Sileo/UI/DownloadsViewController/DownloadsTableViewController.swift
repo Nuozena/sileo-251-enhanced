@@ -514,7 +514,7 @@ class DownloadsTableViewController: SileoViewController {
             for file in DownloadManager.shared.cachedFiles {
                 deleteFileAsRoot(file)
             }
-            InstallHistoryManager.shared.record(installs: installations + upgrades + installdeps, removals: uninstallations)
+            InstallHistoryManager.shared.record(installs: self.installations + self.upgrades + self.installdeps, removals: self.uninstallations)
             PackageListManager.shared.installChange()
             DispatchQueue.main.async {
                 NotificationCenter.default.post(name: PackageListManager.stateChange, object: nil)
@@ -582,7 +582,7 @@ class DownloadsTableViewController: SileoViewController {
                 self.detailsTextView?.scrollRangeToVisible(NSRange(location: detailsAttributedString.string.count - 1, length: 1))
             }
         }, completionCallback: { _, finish, refresh in
-            InstallHistoryManager.shared.record(installs: installations + upgrades + installdeps, removals: uninstallations)
+            InstallHistoryManager.shared.record(installs: self.installations + self.upgrades + self.installdeps, removals: self.uninstallations)
             PackageListManager.shared.installChange()
             DispatchQueue.main.async {
                 

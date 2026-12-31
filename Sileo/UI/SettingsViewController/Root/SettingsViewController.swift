@@ -885,8 +885,10 @@ final class ContrastCheckerViewController: EnhancedListViewController, ColorPick
         SileoThemeManager.shared.setTintColor(color)
         rebuild()
     }
+}
 
-    @available(iOS 14.0, *)
+@available(iOS 14.0, *)
+extension ContrastCheckerViewController: UIColorPickerViewControllerDelegate {
     func colorPickerViewControllerDidFinish(_ viewController: UIColorPickerViewController) {
         selectedColor = viewController.selectedColor
         SileoThemeManager.shared.setTintColor(selectedColor)
